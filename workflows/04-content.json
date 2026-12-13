@@ -1,0 +1,72 @@
+{
+  "name": "Five-Finger Workflows · Content",
+  "nodes": [
+    {
+      "id": "5f000000-0000-4000-8000-000000000301",
+      "name": "When manually started",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "5f000000-0000-4000-8000-000000000302",
+      "name": "Edit sample input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"topic\": \"Reviewing an email workflow\",\n  \"audience\": \"People starting with n8n\",\n  \"takeaway\": \"Check the draft against the original message before sending.\",\n  \"nextStep\": \"Try the workflow with synthetic messages first.\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "5f000000-0000-4000-8000-000000000303",
+      "name": "Prepare content packet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const { topic, audience, takeaway, nextStep } = $input.first().json;\nif (![topic, audience, takeaway, nextStep].every(value => typeof value === 'string' && value.trim())) {\n  throw new Error('Provide a topic, audience, takeaway, and next step.');\n}\nconst caption = [topic, takeaway, nextStep].join('\\n\\n');\nconst videoOutline = [topic, 'Illustrate: ' + takeaway, 'Close with: ' + nextStep];\nreturn [{ json: { audience, caption, videoOutline, imageBrief: 'Illustrate: ' + topic, status: 'review_draft' } }];"
+      }
+    }
+  ],
+  "connections": {
+    "When manually started": {
+      "main": [
+        [
+          {
+            "node": "Edit sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit sample input": {
+      "main": [
+        [
+          {
+            "node": "Prepare content packet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

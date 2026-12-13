@@ -1,0 +1,72 @@
+{
+  "name": "Five-Finger Workflows · Personal Assistant",
+  "nodes": [
+    {
+      "id": "5f000000-0000-4000-8000-000000000001",
+      "name": "When manually started",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "5f000000-0000-4000-8000-000000000002",
+      "name": "Edit sample input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"date\": \"2026-12-14\",\n  \"events\": [\n    {\n      \"time\": \"09:00\",\n      \"title\": \"Review project notes\"\n    },\n    {\n      \"time\": \"11:00\",\n      \"title\": \"Check draft\"\n    }\n  ],\n  \"tasks\": [\n    {\n      \"title\": \"Update checklist\",\n      \"done\": false\n    },\n    {\n      \"title\": \"Create sample\",\n      \"done\": true\n    }\n  ]\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "5f000000-0000-4000-8000-000000000003",
+      "name": "Build daily brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const { date, events, tasks } = $input.first().json;\nif (typeof date !== 'string' || !Array.isArray(events) || !Array.isArray(tasks)) {\n  throw new Error('Provide a date and arrays for events and tasks.');\n}\nconst agenda = [...events].sort((left, right) => left.time.localeCompare(right.time));\nconst openTasks = tasks.filter(task => task.done === false).map(task => task.title);\nreturn [{ json: { date, agenda, openTasks, status: 'brief_ready' } }];"
+      }
+    }
+  ],
+  "connections": {
+    "When manually started": {
+      "main": [
+        [
+          {
+            "node": "Edit sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit sample input": {
+      "main": [
+        [
+          {
+            "node": "Build daily brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

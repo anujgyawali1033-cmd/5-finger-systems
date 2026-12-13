@@ -1,0 +1,72 @@
+{
+  "name": "Five-Finger Workflows · Email",
+  "nodes": [
+    {
+      "id": "5f000000-0000-4000-8000-000000000101",
+      "name": "When manually started",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "5f000000-0000-4000-8000-000000000102",
+      "name": "Edit sample input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"messageId\": \"demo-email-01\",\n  \"contact\": \"Sam\",\n  \"subject\": \"Can you share an overview?\",\n  \"intent\": \"inquiry\",\n  \"optedOut\": false\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "5f000000-0000-4000-8000-000000000103",
+      "name": "Sort message and draft reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const { messageId, contact, subject, intent, optedOut } = $input.first().json;\nif (![messageId, contact, subject, intent].every(value => typeof value === 'string' && value.trim()) ||\n    typeof optedOut !== 'boolean') {\n  throw new Error('Provide messageId, contact, subject, intent, and a boolean optedOut.');\n}\nif (optedOut || intent === 'unsubscribe') {\n  return [{ json: { messageId, route: 'suppress_follow_up', draft: null } }];\n}\nif (intent !== 'inquiry') {\n  return [{ json: { messageId, route: 'manual_review', draft: null } }];\n}\nconst draft = {\n  subject: 'Re: ' + subject,\n  body: 'Hi ' + contact + ', thanks for reaching out. Could you share which part you’d like an overview of?'\n};\nreturn [{ json: { messageId, route: 'review_draft', draft } }];"
+      }
+    }
+  ],
+  "connections": {
+    "When manually started": {
+      "main": [
+        [
+          {
+            "node": "Edit sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit sample input": {
+      "main": [
+        [
+          {
+            "node": "Sort message and draft reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

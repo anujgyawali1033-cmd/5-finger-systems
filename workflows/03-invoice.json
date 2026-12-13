@@ -1,0 +1,72 @@
+{
+  "name": "Five-Finger Workflows · Invoice",
+  "nodes": [
+    {
+      "id": "5f000000-0000-4000-8000-000000000201",
+      "name": "When manually started",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "5f000000-0000-4000-8000-000000000202",
+      "name": "Edit sample input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"reference\": \"DEMO-001\",\n  \"currency\": \"USD\",\n  \"lines\": [\n    {\n      \"description\": \"Workflow mapping\",\n      \"quantity\": 2,\n      \"unitPriceCents\": 7500\n    },\n    {\n      \"description\": \"Review\",\n      \"quantity\": 1,\n      \"unitPriceCents\": 5000\n    }\n  ]\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "5f000000-0000-4000-8000-000000000203",
+      "name": "Calculate invoice draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const { reference, currency, lines } = $input.first().json;\nif (typeof reference !== 'string' || currency !== 'USD' || !Array.isArray(lines) || !lines.length) {\n  throw new Error('Provide a reference, USD currency, and at least one line.');\n}\nconst items = lines.map(({ description, quantity, unitPriceCents }) => {\n  if (typeof description !== 'string' || !Number.isSafeInteger(quantity) || quantity < 1 ||\n      !Number.isSafeInteger(unitPriceCents) || unitPriceCents < 0) {\n    throw new Error('Provide a description, a positive whole quantity, and a non-negative price in cents.');\n  }\n  const lineTotalCents = quantity * unitPriceCents;\n  if (!Number.isSafeInteger(lineTotalCents)) throw new Error('Line total is too large.');\n  return { description, quantity, unitPriceCents, lineTotalCents };\n});\nconst subtotalCents = items.reduce((sum, item) => sum + item.lineTotalCents, 0);\nif (!Number.isSafeInteger(subtotalCents)) throw new Error('Subtotal is too large.');\nreturn [{ json: { reference, currency, items, subtotalCents, status: 'review_draft' } }];"
+      }
+    }
+  ],
+  "connections": {
+    "When manually started": {
+      "main": [
+        [
+          {
+            "node": "Edit sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit sample input": {
+      "main": [
+        [
+          {
+            "node": "Calculate invoice draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

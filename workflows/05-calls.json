@@ -1,0 +1,72 @@
+{
+  "name": "Five-Finger Workflows · Calls",
+  "nodes": [
+    {
+      "id": "5f000000-0000-4000-8000-000000000401",
+      "name": "When manually started",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "5f000000-0000-4000-8000-000000000402",
+      "name": "Edit sample input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"reference\": \"DEMO-CALL-01\",\n  \"reason\": \"A question about project scope\",\n  \"callbackRequested\": true,\n  \"callbackPermission\": true\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "5f000000-0000-4000-8000-000000000403",
+      "name": "Triage callback request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const { reference, reason, callbackRequested, callbackPermission } = $input.first().json;\nif (typeof reference !== 'string' || typeof reason !== 'string' ||\n    typeof callbackRequested !== 'boolean' || typeof callbackPermission !== 'boolean') {\n  throw new Error('Provide a reference, a reason, and boolean callback flags.');\n}\nif (!callbackRequested || !callbackPermission) {\n  return [{ json: { reference, route: 'no_callback', callbackDraft: null } }];\n}\nconst callbackDraft = { reason, openingLine: 'I’m following up on your request for a callback.' };\nreturn [{ json: { reference, route: 'review_callback', callbackDraft } }];"
+      }
+    }
+  ],
+  "connections": {
+    "When manually started": {
+      "main": [
+        [
+          {
+            "node": "Edit sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit sample input": {
+      "main": [
+        [
+          {
+            "node": "Triage callback request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
