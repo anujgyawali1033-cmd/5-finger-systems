@@ -1,0 +1,306 @@
+{
+  "name": "[F2] Outreach — Craft Engine V2",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -380,
+        40
+      ],
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "name": "Schedule (every 6h)",
+      "disabled": true
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -380,
+        220
+      ],
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "name": "Manual Test",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "list",
+          "value": "leads"
+        },
+        "limit": 25,
+        "where": {
+          "values": [
+            {
+              "column": "status",
+              "condition": "equal",
+              "value": "new"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -140,
+        120
+      ],
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "name": "Get New Leads (DB)",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        80,
+        120
+      ],
+      "id": "a1000000-0000-4000-8000-00000000000a",
+      "name": "Split Leads",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://provider.example.invalid/configure-me",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"email\": \"{{ $json.email }}\",\n  \"domain\": \"{{ $json.website || '' }}\"\n}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        300,
+        120
+      ],
+      "id": "a1000000-0000-4000-8000-000000000004",
+      "name": "Enrich Lead (paid API)",
+      "retryOnFail": true,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert B2B SDR writing a first-touch cold email.\n\nPROSPECT:\n- Name: {{ $('Get New Leads (DB)').item.json.first_name }} {{ $('Get New Leads (DB)').item.json.last_name }}\n- Company: {{ $('Get New Leads (DB)').item.json.company }}\n- Website: {{ $('Get New Leads (DB)').item.json.website }}\n- Industry: {{ $('Get New Leads (DB)').item.json.industry }}\n- Role/Headline: {{ $('Get New Leads (DB)').item.json.headline }}\n\nENRICHMENT CONTEXT (may be empty):\n{{ JSON.stringify($json) }}\n\nOUR OFFER: {{ $vars.OFFER_DESCRIPTION || 'AI automation systems that save teams 10+ hours/week.' }}\n\nWrite a concise, personalized cold email (under 90 words), reference something specific about their company, lead with their problem not our product, and end with a soft CTA (a 15-min call). Sign as {{ $vars.SENDER_NAME || 'AJ Sharma' }}.",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        560,
+        120
+      ],
+      "id": "a1000000-0000-4000-8000-000000000005",
+      "name": "Craft Email (Agent)"
+    },
+    {
+      "parameters": {
+        "model": "={{ $vars.OPENROUTER_MODEL || 'anthropic/claude-3.5-sonnet' }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        520,
+        320
+      ],
+      "id": "a1000000-0000-4000-8000-000000000006",
+      "name": "OpenRouter Model"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"subject\": \"string\",\n  \"body\": \"string\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        320
+      ],
+      "id": "a1000000-0000-4000-8000-000000000007",
+      "name": "Parse {subject, body}"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "list",
+          "value": "leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Get New Leads (DB)').item.json.id }}",
+            "subject": "={{ $json.output.subject }}",
+            "email_body": "={{ $json.output.body }}",
+            "status": "crafted"
+          },
+          "matchingColumns": [
+            "id"
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        900,
+        120
+      ],
+      "id": "a1000000-0000-4000-8000-000000000008",
+      "name": "Save Crafted (DB)",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "content": "## Reference workflow\nSee the repository setup guide for credentials, links, and staging checks.",
+        "height": 320,
+        "width": 380,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -380,
+        -300
+      ],
+      "id": "a1000000-0000-4000-8000-000000000009",
+      "name": "Config Note"
+    }
+  ],
+  "connections": {
+    "Schedule (every 6h)": {
+      "main": [
+        [
+          {
+            "node": "Get New Leads (DB)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Test": {
+      "main": [
+        [
+          {
+            "node": "Get New Leads (DB)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get New Leads (DB)": {
+      "main": [
+        [
+          {
+            "node": "Enrich Lead (paid API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Leads": {
+      "main": [
+        [
+          {
+            "node": "Enrich Lead (paid API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Lead (paid API)": {
+      "main": [
+        [
+          {
+            "node": "Craft Email (Agent)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Craft Email (Agent)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse {subject, body}": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Craft Email (Agent)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Craft Email (Agent)": {
+      "main": [
+        [
+          {
+            "node": "Save Crafted (DB)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

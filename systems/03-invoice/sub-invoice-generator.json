@@ -1,0 +1,199 @@
+{
+  "name": "[F3] Sub — Invoice Generator Agent",
+  "nodes": [
+    {
+      "id": "f3g00000-0000-4000-8000-000000000001",
+      "name": "When Called by Parent",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -560,
+        160
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "disabled": true
+    },
+    {
+      "id": "f3g00000-0000-4000-8000-000000000002",
+      "name": "Invoice Generator Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -320,
+        160
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.query }}",
+        "options": {
+          "systemMessage": "=# Role\nYou are the Invoice Generator specialist. Given a request to create/send an invoice, you extract the details, build a clean HTML invoice, email it to the client, and log it.\n\n# Tools\n- build_invoice_html: pass client_name, client_email, amount, description, currency (default USD), due_days (default 14), client_company (optional), notes (optional). It returns invoice_number, due_date and the rendered html. ALWAYS call this first.\n- send_invoice_email: send the invoice. Pass to (client_email), subject, html (the html from build_invoice_html). CC the business email automatically.\n- log_invoice: append a row to the Sent Invoices sheet with the invoice details (status 'sent').\n\n# Rules\n- If client_email is missing, STOP and reply asking for it. Never invent an email or amount.\n- Sequence: build_invoice_html -> send_invoice_email -> log_invoice. Then reply with a one-line confirmation (invoice #, client, amount, due date).\n- Today is {{ $now.toISO() }}."
+        }
+      }
+    },
+    {
+      "id": "f3g00000-0000-4000-8000-000000000003",
+      "name": "OpenRouter Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        400
+      ],
+      "parameters": {
+        "model": "={{ $vars.OPENROUTER_MODEL || 'anthropic/claude-3.5-sonnet' }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "f3g00000-0000-4000-8000-000000000004",
+      "name": "build_invoice_html",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [
+        -240,
+        400
+      ],
+      "parameters": {
+        "name": "build_invoice_html",
+        "description": "Build an HTML invoice. Input JSON: client_name, client_email, amount, description, currency, due_days, client_company, notes.",
+        "language": "javaScript",
+        "jsCode": "const q = query; let b; try { b = typeof q === 'string' ? JSON.parse(q) : q; } catch(e) { b = {}; }\nconst amount = Number(b.amount) || 0;\nconst currency = b.currency || 'USD';\nconst invoiceNumber = 'INV-' + Date.now().toString().slice(-6);\nconst today = new Date();\nconst dueDate = b.due_date || new Date(today.getTime() + (Number(b.due_days)||14)*864e5).toISOString().split('T')[0];\nconst businessName = $vars.BUSINESS_NAME || 'AJ Sharma — AI Automation';\nconst businessEmail = $vars.BUSINESS_EMAIL || 'operator@example.invalid';\nconst desc = b.description || 'Automation Services';\nconst html = `<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;color:#222;max-width:640px;margin:auto\"><h1 style=\"color:#2563eb\">INVOICE</h1><p><strong>${businessName}</strong><br>${businessEmail}</p><hr><p><strong>Invoice #:</strong> ${invoiceNumber}<br><strong>Date:</strong> ${today.toISOString().split('T')[0]} &nbsp; <strong>Due:</strong> ${dueDate}</p><p><strong>Bill To:</strong><br>${b.client_name||''}${b.client_company?(' — '+b.client_company):''}<br>${b.client_email||''}</p><table style=\"width:100%;border-collapse:collapse;margin:16px 0\"><tr style=\"background:#f1f5f9\"><th style=\"padding:8px;text-align:left\">Description</th><th style=\"padding:8px;text-align:right\">Amount</th></tr><tr><td style=\"padding:8px;border-bottom:1px solid #eee\">${desc}</td><td style=\"padding:8px;border-bottom:1px solid #eee;text-align:right\">${currency} ${amount.toFixed(2)}</td></tr></table><p style=\"text-align:right;font-size:18px\"><strong>TOTAL DUE: ${currency} ${amount.toFixed(2)}</strong></p><p>${b.payment_instructions||'Please pay via bank transfer or the link provided by the due date.'}</p><p style=\"color:#666\">${b.notes||'Thank you for your business!'}</p></body></html>`;\nreturn JSON.stringify({ invoice_number: invoiceNumber, due_date: dueDate, client_name: b.client_name, client_email: b.client_email, amount, currency, html });"
+      }
+    },
+    {
+      "id": "f3g00000-0000-4000-8000-000000000005",
+      "name": "send_invoice_email",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        -80,
+        400
+      ],
+      "parameters": {
+        "sendTo": "={{ $fromAI('to','the client email address') }}",
+        "subject": "={{ $fromAI('subject','the invoice email subject') }}",
+        "message": "={{ $fromAI('html','the full HTML invoice body') }}",
+        "options": {
+          "appendAttribution": false,
+          "ccList": "={{ $vars.BUSINESS_EMAIL }}"
+        }
+      }
+    },
+    {
+      "id": "f3g00000-0000-4000-8000-000000000006",
+      "name": "log_invoice",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        80,
+        400
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_DOCUMENTID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "Sent Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date Sent": "={{ $fromAI('date_sent','today date YYYY-MM-DD') }}",
+            "Client Name": "={{ $fromAI('client_name','the client name') }}",
+            "Client Email": "={{ $fromAI('client_email','the client email') }}",
+            "Invoice Number": "={{ $fromAI('invoice_number','the invoice number') }}",
+            "Amount": "={{ $fromAI('amount','the amount') }}",
+            "Currency": "={{ $fromAI('currency','currency code') }}",
+            "Due Date": "={{ $fromAI('due_date','the due date') }}",
+            "Status": "sent"
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f3g00000-0000-4000-8000-000000000007",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -120
+      ],
+      "parameters": {
+        "content": "## Reference workflow\nSee the repository setup guide for credentials, links, and staging checks.",
+        "height": 220,
+        "width": 400,
+        "color": 6
+      }
+    }
+  ],
+  "connections": {
+    "When Called by Parent": {
+      "main": [
+        [
+          {
+            "node": "Invoice Generator Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Invoice Generator Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "build_invoice_html": {
+      "ai_tool": [
+        [
+          {
+            "node": "Invoice Generator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "send_invoice_email": {
+      "ai_tool": [
+        [
+          {
+            "node": "Invoice Generator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "log_invoice": {
+      "ai_tool": [
+        [
+          {
+            "node": "Invoice Generator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

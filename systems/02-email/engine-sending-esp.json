@@ -1,0 +1,321 @@
+{
+  "name": "[F2] Outreach — Sending Engine V2 (ESP)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 3
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -400,
+        40
+      ],
+      "id": "b1000000-0000-4000-8000-000000000001",
+      "name": "Schedule (every 3h)",
+      "disabled": true
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        220
+      ],
+      "id": "b1000000-0000-4000-8000-000000000002",
+      "name": "Manual Test",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "list",
+          "value": "leads"
+        },
+        "limit": "={{ Number($vars.DAILY_SEND_LIMIT || 50) }}",
+        "where": {
+          "values": [
+            {
+              "column": "status",
+              "condition": "equal",
+              "value": "crafted"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -160,
+        120
+      ],
+      "id": "b1000000-0000-4000-8000-000000000003",
+      "name": "Get Crafted Leads (DB)",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        80,
+        120
+      ],
+      "id": "b1000000-0000-4000-8000-000000000004",
+      "name": "Loop Leads"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://provider.example.invalid/configure-me",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"campaign_id\": \"{{ $vars.ESP_CAMPAIGN_ID }}\",\n  \"lead\": {\n    \"email\": \"{{ $json.email }}\",\n    \"first_name\": \"{{ $json.first_name }}\",\n    \"last_name\": \"{{ $json.last_name }}\",\n    \"company\": \"{{ $json.company }}\"\n  },\n  \"subject\": {{ JSON.stringify($json.subject) }},\n  \"body\": {{ JSON.stringify($json.email_body) }}\n}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": false
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        300,
+        120
+      ],
+      "id": "b1000000-0000-4000-8000-000000000005",
+      "name": "Send via ESP",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "list",
+          "value": "leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Loop Leads').item.json.id }}",
+            "status": "sent",
+            "sent_at": "={{ $now.toISO() }}",
+            "esp_message_id": "={{ $json.message_id || $json.id || '' }}"
+          },
+          "matchingColumns": [
+            "id"
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        540,
+        40
+      ],
+      "id": "b1000000-0000-4000-8000-000000000006",
+      "name": "Mark Sent (DB)",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "list",
+          "value": "leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Loop Leads').item.json.id }}",
+            "status": "send_failed",
+            "last_error": "={{ $json.error?.message || 'ESP send failed' }}"
+          },
+          "matchingColumns": [
+            "id"
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        540,
+        240
+      ],
+      "id": "b1000000-0000-4000-8000-000000000007",
+      "name": "Mark Failed (DB)",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "content": "## Reference workflow\nSee the repository setup guide for credentials, links, and staging checks.",
+        "height": 300,
+        "width": 380,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        -300
+      ],
+      "id": "b1000000-0000-4000-8000-000000000008",
+      "name": "Config Note"
+    },
+    {
+      "id": "b1000000-0000-4000-8000-0000000000ff",
+      "name": "On Demand (Slack)",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -400,
+        400
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Schedule (every 3h)": {
+      "main": [
+        [
+          {
+            "node": "Get Crafted Leads (DB)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Test": {
+      "main": [
+        [
+          {
+            "node": "Get Crafted Leads (DB)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Crafted Leads (DB)": {
+      "main": [
+        [
+          {
+            "node": "Loop Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Leads": {
+      "main": [
+        [
+          {
+            "node": "Send via ESP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send via ESP": {
+      "main": [
+        [
+          {
+            "node": "Mark Sent (DB)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Failed (DB)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Sent (DB)": {
+      "main": [
+        [
+          {
+            "node": "Loop Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Failed (DB)": {
+      "main": [
+        [
+          {
+            "node": "Loop Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On Demand (Slack)": {
+      "main": [
+        [
+          {
+            "node": "Get Crafted Leads (DB)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

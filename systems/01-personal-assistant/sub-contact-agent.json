@@ -1,0 +1,154 @@
+{
+  "name": "[F1] Sub — Contact Agent V2",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -400,
+        120
+      ],
+      "id": "33000000-0000-4000-8000-000000000001",
+      "name": "When Called by Parent",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.query }}",
+        "options": {
+          "systemMessage": "You are the Contact Agent. Use the database tools to search, add, or update contacts in the CRM (Postgres `contacts` table: name, email, phone, company, notes). Return clean, structured results. Be concise."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -160,
+        120
+      ],
+      "id": "33000000-0000-4000-8000-000000000002",
+      "name": "Contact Agent"
+    },
+    {
+      "parameters": {
+        "model": "={{ $vars.OPENROUTER_MODEL || 'anthropic/claude-3.5-sonnet' }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        340
+      ],
+      "id": "33000000-0000-4000-8000-000000000003",
+      "name": "OpenRouter Model"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Search contacts by name, email, or company. Input a search term.",
+        "operation": "executeQuery",
+        "query": "SELECT name, email, phone, company, notes FROM contacts WHERE name ILIKE '%'||$1||'%' OR email ILIKE '%'||$1||'%' OR company ILIKE '%'||$1||'%' LIMIT 10;",
+        "options": {
+          "queryReplacement": "={{ $fromAI('search', 'contact search term') }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.6,
+      "position": [
+        -60,
+        340
+      ],
+      "id": "33000000-0000-4000-8000-000000000004",
+      "name": "DB: Search Contacts"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Add or update a contact. Provide name, email, phone, company.",
+        "operation": "executeQuery",
+        "query": "INSERT INTO contacts (name, email, phone, company) VALUES ($1,$2,$3,$4)\nON CONFLICT (email) DO UPDATE SET name=EXCLUDED.name, phone=EXCLUDED.phone, company=EXCLUDED.company, updated_at=now();",
+        "options": {
+          "queryReplacement": "={{ $fromAI('name','full name') }},{{ $fromAI('email','email') }},{{ $fromAI('phone','phone (optional)') }},{{ $fromAI('company','company (optional)') }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.6,
+      "position": [
+        120,
+        340
+      ],
+      "id": "33000000-0000-4000-8000-000000000005",
+      "name": "DB: Upsert Contact"
+    },
+    {
+      "parameters": {
+        "content": "## Reference workflow\nSee the repository setup guide for credentials, links, and staging checks.",
+        "height": 200,
+        "width": 380,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        -160
+      ],
+      "id": "33000000-0000-4000-8000-000000000006",
+      "name": "Note"
+    }
+  ],
+  "connections": {
+    "When Called by Parent": {
+      "main": [
+        [
+          {
+            "node": "Contact Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Contact Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB: Search Contacts": {
+      "ai_tool": [
+        [
+          {
+            "node": "Contact Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DB: Upsert Contact": {
+      "ai_tool": [
+        [
+          {
+            "node": "Contact Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

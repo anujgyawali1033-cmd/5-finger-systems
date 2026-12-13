@@ -1,0 +1,168 @@
+{
+  "name": "[F5] Call — Inbound Webhook (auto, from voice platform)",
+  "nodes": [
+    {
+      "id": "f5h00000-0000-4000-8000-000000000001",
+      "name": "Call Webhook (Vapi)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vapi-call-event",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "disabled": true
+    },
+    {
+      "id": "f5h00000-0000-4000-8000-000000000002",
+      "name": "Normalize Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -420,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || $input.first().json;\nconst msg = b.message || b;\nconst call = msg.call || b.call || {};\nconst transcriptRaw = msg.transcript || (msg.artifact && msg.artifact.transcript) || b.transcript || '';\nconst customer = call.customer || b.customer || {};\nconst query = `A call just ended. Transcript:\\n${typeof transcriptRaw === 'string' ? transcriptRaw : JSON.stringify(transcriptRaw)}\\n\\nKnown caller info: name=${customer.name || 'Unknown'}, phone=${customer.number || ''}, company=${(call.metadata && call.metadata.company) || ''}.\\nExtract the call record and log it.`;\nreturn [{ json: { query } }];"
+      }
+    },
+    {
+      "id": "f5h00000-0000-4000-8000-000000000004",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        40,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_CHANNELID"
+        },
+        "messageType": "text",
+        "text": "={{ (($json.output || '').toLowerCase().includes('high') || ($json.output || '').toLowerCase().includes('escalat')) ? '<!here> ' : ':telephone_receiver: ' }}*Inbound call processed*\n\n{{ $json.output }}"
+      }
+    },
+    {
+      "id": "f5h00000-0000-4000-8000-000000000005",
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ received: true }) }}"
+      }
+    },
+    {
+      "id": "f5h00000-0000-4000-8000-000000000006",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        0
+      ],
+      "parameters": {
+        "content": "## Reference workflow\nSee the repository setup guide for credentials, links, and staging checks.",
+        "height": 260,
+        "width": 460,
+        "color": 2
+      }
+    },
+    {
+      "id": "f5h00000-0000-4000-8000-000000000007",
+      "name": "Run Inbound Agent",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -200,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_SUB_INBOUND_CALL"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ $json.query }}"
+          },
+          "matchingColumns": [
+            "query"
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Call Webhook (Vapi)": {
+      "main": [
+        [
+          {
+            "node": "Normalize Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to Slack": {
+      "main": [
+        [
+          {
+            "node": "Respond OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Payload": {
+      "main": [
+        [
+          {
+            "node": "Run Inbound Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Inbound Agent": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

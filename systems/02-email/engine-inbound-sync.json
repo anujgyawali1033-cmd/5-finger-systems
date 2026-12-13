@@ -1,0 +1,163 @@
+{
+  "name": "[F2] Outreach — Inbound Sync V2 (Bounce/Event)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "outreach-esp-events",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -440,
+        120
+      ],
+      "id": "f1000000-0000-4000-8000-000000000001",
+      "name": "ESP Event Webhook",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normalize an ESP delivery/engagement event into a DB update intent.\n// Expects { event_type: 'bounce'|'reply'|'open'|'unsubscribe', email, bounce_type?, reason? }\nconst b = $json.body || $json;\nconst type = (b.event_type || b.event || '').toLowerCase();\nconst email = (b.email || b.lead_email || '').toLowerCase().trim();\nlet patch = {};\nif (type.includes('bounce')) patch = { bounce_status: b.bounce_type || 'bounced', status: 'bounced', last_error: b.reason || 'bounce' };\nelse if (type.includes('unsub')) patch = { status: 'unsubscribed' };\nelse if (type.includes('reply')) patch = { reply_status: 'replied' };\nelse if (type.includes('open')) patch = { last_open_at: new Date().toISOString() };\nreturn [{ json: { email, type, patch, has_update: Object.keys(patch).length > 0 } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -220,
+        120
+      ],
+      "id": "f1000000-0000-4000-8000-000000000002",
+      "name": "Normalize Event"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.has_update }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [
+        0,
+        120
+      ],
+      "id": "f1000000-0000-4000-8000-000000000003",
+      "name": "Has Update?"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE leads SET\n  bounce_status = COALESCE($2, bounce_status),\n  reply_status  = COALESCE($3, reply_status),\n  status        = COALESCE($4, status),\n  last_error    = COALESCE($5, last_error),\n  updated_at    = now()\nWHERE lower(email) = lower($1);",
+        "options": {
+          "queryReplacement": "={{ $json.email }},{{ $json.patch.bounce_status || null }},{{ $json.patch.reply_status || null }},{{ $json.patch.status || null }},{{ $json.patch.last_error || null }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        120
+      ],
+      "id": "f1000000-0000-4000-8000-000000000004",
+      "name": "Apply Update (DB)",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "ok",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        120
+      ],
+      "id": "f1000000-0000-4000-8000-000000000005",
+      "name": "Respond OK"
+    },
+    {
+      "parameters": {
+        "content": "## Reference workflow\nSee the repository setup guide for credentials, links, and staging checks.",
+        "height": 260,
+        "width": 400,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -440,
+        -260
+      ],
+      "id": "f1000000-0000-4000-8000-000000000006",
+      "name": "Config Note"
+    }
+  ],
+  "connections": {
+    "ESP Event Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Event": {
+      "main": [
+        [
+          {
+            "node": "Has Update?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Update?": {
+      "main": [
+        [
+          {
+            "node": "Apply Update (DB)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Update (DB)": {
+      "main": [
+        [
+          {
+            "node": "Respond OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

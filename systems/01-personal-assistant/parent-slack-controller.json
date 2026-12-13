@@ -1,0 +1,423 @@
+{
+  "name": "[F1] Personal Assistant — Slack Controller (#finger-1-assistant)",
+  "nodes": [
+    {
+      "parameters": {
+        "trigger": [
+          "message"
+        ],
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_CHANNELID"
+        },
+        "options": {}
+      },
+      "id": "f1c00000-0000-4000-8000-000000000001",
+      "name": "Slack Trigger (#finger-1-assistant)",
+      "type": "n8n-nodes-base.slackTrigger",
+      "typeVersion": 1,
+      "position": [
+        -624,
+        128
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.bot_id || $json.event ? ($json.event.bot_id || '') : '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "leftValue": "={{ $json.subtype || ($json.event ? $json.event.subtype : '') || '' }}",
+              "rightValue": "bot_message",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f1c00000-0000-4000-8000-000000000002",
+      "name": "Ignore Bot Messages",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        -400,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "t1",
+              "name": "user_text",
+              "value": "={{ $json.text || ($json.event ? $json.event.text : '') || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "t2",
+              "name": "channel",
+              "value": "={{ $json.channel || ($json.event ? $json.event.channel : '') || 'C0BBDUPC2H3' }}",
+              "type": "string"
+            },
+            {
+              "id": "t3",
+              "name": "thread_ts",
+              "value": "={{ $json.thread_ts || $json.ts || ($json.event ? ($json.event.thread_ts || $json.event.ts) : '') || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f1c00000-0000-4000-8000-000000000003",
+      "name": "Extract Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -176,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.user_text }}",
+        "options": {
+          "systemMessage": "You are the user's Personal AI Executive Assistant, living in the Slack channel #finger-1-assistant. You have specialist sub-agents available as tools: email_agent, calendar_agent, contact_agent, content_agent. Route each request to the right tool(s), chain them when needed, and reply in a clear, friendly, concise way using Slack markdown (*bold*, > quote, bullet '• '). Confirm before destructive actions (deleting events, sending emails to new people). Keep replies tight — this is a chat, not a report. Today is {{ $now.toISO() }}."
+        }
+      },
+      "id": "f1c00000-0000-4000-8000-000000000004",
+      "name": "Executive Assistant Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        128,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "model": "={{ $vars.OPENROUTER_MODEL || 'anthropic/claude-sonnet-4' }}",
+        "options": {}
+      },
+      "id": "f1c00000-0000-4000-8000-000000000005",
+      "name": "OpenRouter Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -192,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.channel }}",
+        "contextWindowLength": 20
+      },
+      "id": "f1c00000-0000-4000-8000-000000000006",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -16,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "name": "email_agent",
+        "description": "Send, draft, read, reply to, or label emails. Input a natural-language instruction.",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_SUB_EMAIL_AGENT"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ $fromAI('task', 'the email task in natural language') }}"
+          },
+          "matchingColumns": [
+            "query"
+          ]
+        }
+      },
+      "id": "f1c00000-0000-4000-8000-000000000007",
+      "name": "Tool: Email Agent",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.1,
+      "position": [
+        160,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "name": "calendar_agent",
+        "description": "Create, fetch, update, or delete calendar events. Input a natural-language instruction.",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_SUB_CALENDAR_AGENT"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ $fromAI('task', 'the calendar task in natural language') }}"
+          },
+          "matchingColumns": [
+            "query"
+          ]
+        }
+      },
+      "id": "f1c00000-0000-4000-8000-000000000008",
+      "name": "Tool: Calendar Agent",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.1,
+      "position": [
+        352,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "name": "contact_agent",
+        "description": "Search, add, or update contacts in the CRM. Input a natural-language instruction.",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_SUB_CONTACT_AGENT"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ $fromAI('task', 'the contact task in natural language') }}"
+          },
+          "matchingColumns": [
+            "query"
+          ]
+        }
+      },
+      "id": "f1c00000-0000-4000-8000-000000000009",
+      "name": "Tool: Contact Agent",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.1,
+      "position": [
+        528,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "name": "content_agent",
+        "description": "Research the web and write blog posts, articles, or marketing copy. Input a natural-language brief.",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_SUB_CONTENT_CREATOR_AGENT"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ $fromAI('task', 'the content brief in natural language') }}"
+          },
+          "matchingColumns": [
+            "query"
+          ]
+        }
+      },
+      "id": "f1c00000-0000-4000-8000-00000000000a",
+      "name": "Tool: Content Agent",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_CHANNELID"
+        },
+        "text": "={{ $json.output }}",
+        "otherOptions": {
+          "thread_ts": {
+            "replyValues": {
+              "thread_ts": "={{ $('Extract Message').item.json.thread_ts }}"
+            }
+          }
+        }
+      },
+      "id": "f1c00000-0000-4000-8000-00000000000b",
+      "name": "Reply to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        512,
+        128
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "## Reference workflow\nSee the repository setup guide for credentials, links, and staging checks.",
+        "height": 280,
+        "width": 440,
+        "color": 5
+      },
+      "id": "f1c00000-0000-4000-8000-00000000000c",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -624,
+        -288
+      ]
+    }
+  ],
+  "connections": {
+    "Slack Trigger (#finger-1-assistant)": {
+      "main": [
+        [
+          {
+            "node": "Ignore Bot Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ignore Bot Messages": {
+      "main": [
+        [
+          {
+            "node": "Extract Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Message": {
+      "main": [
+        [
+          {
+            "node": "Executive Assistant Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Executive Assistant Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Executive Assistant Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: Email Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Executive Assistant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: Calendar Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Executive Assistant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: Contact Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Executive Assistant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: Content Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Executive Assistant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Executive Assistant Agent": {
+      "main": [
+        [
+          {
+            "node": "Reply to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
