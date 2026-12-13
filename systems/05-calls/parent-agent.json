@@ -1,9 +1,9 @@
 {
-  "name": "[F5] Call — Parent Agent (#finger-5-calls)",
+  "name": "[F5] Call — Parent Agent",
   "nodes": [
     {
       "id": "f5p00000-0000-4000-8000-000000000001",
-      "name": "Slack Trigger (#finger-5-calls)",
+      "name": "Slack Trigger",
       "type": "n8n-nodes-base.slackTrigger",
       "typeVersion": 1,
       "position": [
@@ -110,7 +110,7 @@
         "promptType": "define",
         "text": "={{ $json.user_text }}",
         "options": {
-          "systemMessage": "You are the Call Agent manager in Slack channel #finger-5-calls. You have three specialist sub-agents — route and chain as needed:\n\n- outbound_calls: queues and (once a voice key is connected) places outbound cold calls; reports queue status. Use for 'start calling', 'dial the leads', 'how many queued'.\n- inbound_calls: processes/reports on inbound calls already received. Use for 'how many calls today', 'any escalations', 'show me inbound calls'.\n- confirmations: confirms/reminds/reschedules booked appointments via calendar. Use for 'confirm tomorrow's appointments', 'reschedule X'.\n\nIMPORTANT: live dialing is a PAID feature (disabled until a voice-platform key is added). If the user asks to start calls, remind them clearly that calls will queue and track but won't dial live yet, unless they've told you the key is connected. Be concise, Slack markdown. Today is {{ $now.toISO() }}."
+          "systemMessage": "You are the Call Agent manager in the configured Slack channel. You have three specialist sub-agents — route and chain as needed:\n\n- outbound_calls: queues and (once a voice key is connected) places outbound cold calls; reports queue status. Use for 'start calling', 'dial the leads', 'how many queued'.\n- inbound_calls: processes/reports on inbound calls already received. Use for 'how many calls today', 'any escalations', 'show me inbound calls'.\n- confirmations: confirms/reminds/reschedules booked appointments via calendar. Use for 'confirm tomorrow's appointments', 'reschedule X'.\n\nIMPORTANT: live dialing is a PAID feature (disabled until a voice-platform key is added). If the user asks to start calls, remind them clearly that calls will queue and track but won't dial live yet, unless they've told you the key is connected. Be concise, Slack markdown. Today is {{ $now.toISO() }}."
         }
       }
     },
@@ -278,7 +278,7 @@
     }
   ],
   "connections": {
-    "Slack Trigger (#finger-5-calls)": {
+    "Slack Trigger": {
       "main": [
         [
           {

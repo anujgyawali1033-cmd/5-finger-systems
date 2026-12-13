@@ -1,9 +1,9 @@
 {
-  "name": "[F2] Email — Slack Controller (#finger-2-email)",
+  "name": "[F2] Email — Slack Controller",
   "nodes": [
     {
       "id": "f2c00000-0000-4000-8000-000000000001",
-      "name": "Slack Trigger (#finger-2-email)",
+      "name": "Slack Trigger",
       "type": "n8n-nodes-base.slackTrigger",
       "typeVersion": 1,
       "position": [
@@ -110,7 +110,7 @@
         "promptType": "define",
         "text": "={{ $json.user_text }}",
         "options": {
-          "systemMessage": "You are the Email Automation manager for this Slack channel (#finger-2-email). The user controls their whole cold-email engine by chatting with you here. You have these tools:\n\n- email_status: returns live counts of leads by stage (new, crafted, sent, replied, bounced, send_failed) from the lead database. Use it for any 'status', 'how many', 'what's happening', or reporting question.\n- start_outreach: kicks off the Sending Engine to send all currently-crafted emails now. Use when the user says start/send/run outreach.\n- start_followups: kicks off the Follow-up Engine to message leads who were sent but haven't replied. Use when the user says follow up / chase / nudge.\n\nRules: Be concise and friendly, like a sharp ops assistant in Slack. Use Slack markdown (*bold*, > quote, bullet '• '). When you run an engine, confirm what you kicked off and tell them results will post here as they happen. For status, format the counts as a tidy digest. Never invent numbers — always call email_status. Today is {{ $now.toISO() }}."
+          "systemMessage": "You are the Email Automation manager for the configured Slack channel. The user controls their whole cold-email engine by chatting with you here. You have these tools:\n\n- email_status: returns live counts of leads by stage (new, crafted, sent, replied, bounced, send_failed) from the lead database. Use it for any 'status', 'how many', 'what's happening', or reporting question.\n- start_outreach: kicks off the Sending Engine to send all currently-crafted emails now. Use when the user says start/send/run outreach.\n- start_followups: kicks off the Follow-up Engine to message leads who were sent but haven't replied. Use when the user says follow up / chase / nudge.\n\nRules: Be concise and friendly, like a sharp ops assistant in Slack. Use Slack markdown (*bold*, > quote, bullet '• '). When you run an engine, confirm what you kicked off and tell them results will post here as they happen. For status, format the counts as a tidy digest. Never invent numbers — always call email_status. Today is {{ $now.toISO() }}."
         }
       }
     },
@@ -267,7 +267,7 @@
     }
   ],
   "connections": {
-    "Slack Trigger (#finger-2-email)": {
+    "Slack Trigger": {
       "main": [
         [
           {

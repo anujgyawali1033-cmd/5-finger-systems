@@ -66,7 +66,7 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Write a SHORT cold-email follow-up in the same thread.\n\nTHIS IS FOLLOW-UP TYPE: {{ $json.kind }}\n- \"1st\" = friendly nudge, under 55 words, reference the first email lightly.\n- \"2nd\" = polite professional break-up, under 45 words, leave the door open.\n\nPROSPECT: {{ $json.first_name }} at {{ $json.company }} ({{ $json.industry }})\nORIGINAL SUBJECT: {{ $json.subject }}\nOUR OFFER: {{ $vars.OFFER_DESCRIPTION || 'AI automation systems' }}\n\nSign as {{ $vars.SENDER_NAME || 'AJ Sharma' }}. Return subject (prefix 'Re: ') and body.",
+        "text": "=Write a SHORT cold-email follow-up in the same thread.\n\nTHIS IS FOLLOW-UP TYPE: {{ $json.kind }}\n- \"1st\" = friendly nudge, under 55 words, reference the first email lightly.\n- \"2nd\" = polite professional break-up, under 45 words, leave the door open.\n\nPROSPECT: {{ $json.first_name }} at {{ $json.company }} ({{ $json.industry }})\nORIGINAL SUBJECT: {{ $json.subject }}\nOUR OFFER: {{ $vars.OFFER_DESCRIPTION || 'the configured offering' }}\n\nSign as {{ $vars.SENDER_NAME || 'The team' }}. Return subject (prefix 'Re: ') and body.",
         "hasOutputParser": true,
         "options": {}
       },

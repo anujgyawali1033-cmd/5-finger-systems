@@ -83,7 +83,7 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=A prospect replied to our cold outreach. Craft the best next reply.\n\nFROM: {{ $('Header Guard + Normalize').item.json.from_email }}\nTHEIR MESSAGE:\n{{ $('Header Guard + Normalize').item.json.body_text }}\n\nLEAD CONTEXT: {{ $json.first_name }} at {{ $json.company }} ({{ $json.industry }}).\n\nRULES:\n- Interested / wants a call → propose 2 concrete time slots, include {{ $vars.BOOKING_LINK || 'our calendar link' }}.\n- A question → use the knowledge base tool to answer accurately (never invent pricing/specs).\n- Not interested → polite, gracious sign-off; do not push.\n- Confused → clarify our value in one sentence.\nKeep it under 90 words, warm and human. Sign as {{ $vars.SENDER_NAME || 'AJ Sharma' }}.\nReturn the reply body only.",
+        "text": "=A prospect replied to our cold outreach. Craft the best next reply.\n\nFROM: {{ $('Header Guard + Normalize').item.json.from_email }}\nTHEIR MESSAGE:\n{{ $('Header Guard + Normalize').item.json.body_text }}\n\nLEAD CONTEXT: {{ $json.first_name }} at {{ $json.company }} ({{ $json.industry }}).\n\nRULES:\n- Interested / wants a call → use only verified availability and include {{ $vars.BOOKING_LINK || '(booking link unavailable)' }} if configured. Otherwise ask for the recipient’s preferred times.\n- A question → use the knowledge base tool to answer accurately (never invent pricing/specs).\n- Not interested → polite, gracious sign-off; do not push.\n- Confused → clarify our value in one sentence.\nKeep it under 90 words, warm and human. Sign as {{ $vars.SENDER_NAME || 'The team' }}.\nReturn the reply body only.",
         "hasOutputParser": true,
         "options": {}
       },

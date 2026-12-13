@@ -1,5 +1,5 @@
 {
-  "name": "[F1] Personal Assistant — Slack Controller (#finger-1-assistant)",
+  "name": "[F1] Personal Assistant — Slack Controller",
   "nodes": [
     {
       "parameters": {
@@ -14,7 +14,7 @@
         "options": {}
       },
       "id": "f1c00000-0000-4000-8000-000000000001",
-      "name": "Slack Trigger (#finger-1-assistant)",
+      "name": "Slack Trigger",
       "type": "n8n-nodes-base.slackTrigger",
       "typeVersion": 1,
       "position": [
@@ -104,7 +104,7 @@
         "promptType": "define",
         "text": "={{ $json.user_text }}",
         "options": {
-          "systemMessage": "You are the user's Personal AI Executive Assistant, living in the Slack channel #finger-1-assistant. You have specialist sub-agents available as tools: email_agent, calendar_agent, contact_agent, content_agent. Route each request to the right tool(s), chain them when needed, and reply in a clear, friendly, concise way using Slack markdown (*bold*, > quote, bullet '• '). Confirm before destructive actions (deleting events, sending emails to new people). Keep replies tight — this is a chat, not a report. Today is {{ $now.toISO() }}."
+          "systemMessage": "You are the user's Personal AI Executive Assistant, working in the configured Slack channel. You have specialist sub-agents available as tools: email_agent, calendar_agent, contact_agent, content_agent. Route each request to the right tool(s), chain them when needed, and reply in a clear, friendly, concise way using Slack markdown (*bold*, > quote, bullet '• '). Confirm before destructive actions (deleting events, sending emails to new people). Keep replies tight — this is a chat, not a report. Today is {{ $now.toISO() }}."
         }
       },
       "id": "f1c00000-0000-4000-8000-000000000004",
@@ -305,7 +305,7 @@
     }
   ],
   "connections": {
-    "Slack Trigger (#finger-1-assistant)": {
+    "Slack Trigger": {
       "main": [
         [
           {
